@@ -1,72 +1,111 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import WorldMap from './components/WorldMap.jsx'
 import BookCover from './components/BookCover.jsx'
-import { books, byCountry, maxCount, ERAS, cn, yearLabel } from './data/books.js'
+import { books, byCountry, maxCount, ERAS, cn } from './data/books.js'
+import {
+  LangContext,
+  bookAuthor,
+  bookBlurb,
+  bookSubtitle,
+  bookTitle,
+  countryLabel,
+  detectLang,
+  eraLabel,
+  genreLabel,
+  msg,
+  storeLang,
+  yearLabelI18n,
+} from './i18n.js'
 
-function Scores({ book }) {
+function Scores({ book, t }) {
   return (
     <div className="scores">
-      <span className="sc sc-score" title="综合评分">综合 {book.score}</span>
-      <span className="sc sc-douban" title="豆瓣评分（整理值）">豆瓣 {book.douban}</span>
+      <span className="sc sc-score" title={t('scoreTitle')}>
+        {t('score')} {book.score}
+      </span>
+      <span className="sc sc-douban" title={t('doubanTitle')}>
+        {t('douban')} {book.douban}
+      </span>
       {book.nobel && (
-        <span className="sc sc-nobel" title={`诺贝尔文学奖 ${book.nobel}`}>🏅 诺奖 {book.nobel}</span>
+        <span className="sc sc-nobel" title={t('nobelTitle', book.nobel)}>
+          🏅 {t('nobel')} {book.nobel}
+        </span>
       )}
     </div>
   )
 }
 
-function BookCard({ book, onOpen, showCountry = true }) {
+function BookCard({ book, onOpen, showCountry = true, lang, t }) {
+  const title = bookTitle(lang, book)
+  const subtitle = bookSubtitle(lang, book)
   return (
     <article className="book-card" onClick={() => onOpen(book)}>
       <div className="card-cover">
-        <BookCover book={book} size="sm" />
+        <BookCover book={book} size="sm" lang={lang} />
         <span className="rank-tag">#{book.rank}</span>
       </div>
       <div className="book-main">
-        <h3 className="book-title">{book.title}</h3>
-        {book.original && book.original !== book.title && (
-          <p className="book-original">{book.original}</p>
-        )}
+        <h3 className="book-title">{title}</h3>
+        {subtitle && <p className="book-original">{subtitle}</p>}
         <p className="book-meta">
-          {book.author}
-          {showCountry && <> · {cn(book.country)}</>} · {yearLabel(book.year)} ·{' '}
-          <span className="tag">{book.genre}</span>
+          {bookAuthor(lang, book)}
+          {showCountry && <> · {countryLabel(lang, book.country)}</>} ·{' '}
+          {yearLabelI18n(lang, book.year)} ·{' '}
+          <span className="tag">{genreLabel(lang, book.genre)}</span>
         </p>
-        <p className="book-blurb">{book.blurb}</p>
-        <Scores book={book} />
+        <p className="book-blurb">{bookBlurb(lang, book)}</p>
+        <Scores book={book} t={t} />
       </div>
     </article>
   )
 }
 
-function BookModal({ book, onClose }) {
+function BookModal({ book, onClose, lang, t }) {
   if (!book) return null
+  const title = bookTitle(lang, book)
+  const subtitle = bookSubtitle(lang, book)
   return (
     <div className="modal-mask" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>×</button>
+      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <button className="modal-close" onClick={onClose} aria-label={t('close')} title={t('close')}>
+          ×
+        </button>
         <div className="modal-body">
           <div className="modal-cover">
-            <BookCover book={book} size="lg" />
+            <BookCover book={book} size="lg" lang={lang} />
           </div>
           <div className="modal-info">
-            <div className="modal-rank">全球第 {book.rank} 名</div>
-            <h2 className="modal-title">{book.title}</h2>
-            {book.original && book.original !== book.title && (
-              <p className="modal-original">{book.original}</p>
-            )}
+            <div className="modal-rank">{t('rankGlobal', book.rank)}</div>
+            <h2 className="modal-title">{title}</h2>
+            {subtitle && <p className="modal-original">{subtitle}</p>}
             <div className="modal-facts">
-              <div><span className="fk">作者</span><span className="fv">{book.author}</span></div>
-              <div><span className="fk">国家</span><span className="fv">{cn(book.country)}</span></div>
-              <div><span className="fk">年代</span><span className="fv">{yearLabel(book.year)}</span></div>
-              <div><span className="fk">体裁</span><span className="fv">{book.genre}</span></div>
-              <div><span className="fk">综合评分</span><span className="fv gold">{book.score}</span></div>
-              <div><span className="fk">豆瓣评分</span><span className="fv gold">{book.douban}</span></div>
+              <div>
+                <span className="fk">{t('author')}</span>
+                <span className="fv">{bookAuthor(lang, book)}</span>
+              </div>
+              <div>
+                <span className="fk">{t('country')}</span>
+                <span className="fv">{countryLabel(lang, book.country)}</span>
+              </div>
+              <div>
+                <span className="fk">{t('year')}</span>
+                <span className="fv">{yearLabelI18n(lang, book.year)}</span>
+              </div>
+              <div>
+                <span className="fk">{t('genre')}</span>
+                <span className="fv">{genreLabel(lang, book.genre)}</span>
+              </div>
+              <div>
+                <span className="fk">{t('scoreTitle')}</span>
+                <span className="fv gold">{book.score}</span>
+              </div>
+              <div>
+                <span className="fk">{t('doubanTitle')}</span>
+                <span className="fv gold">{book.douban}</span>
+              </div>
             </div>
-            {book.nobel && (
-              <div className="modal-nobel">🏅 作者获诺贝尔文学奖（{book.nobel} 年）</div>
-            )}
-            <p className="modal-blurb">{book.blurb}</p>
+            {book.nobel && <div className="modal-nobel">{t('nobelBanner', book.nobel)}</div>}
+            <p className="modal-blurb">{bookBlurb(lang, book)}</p>
           </div>
         </div>
       </div>
@@ -74,7 +113,7 @@ function BookModal({ book, onClose }) {
   )
 }
 
-function Timeline({ list, onOpen }) {
+function Timeline({ list, onOpen, lang, t }) {
   const sorted = useMemo(() => list.slice().sort((a, b) => a.year - b.year), [list])
   const groups = ERAS.map((era) => ({
     era,
@@ -84,26 +123,39 @@ function Timeline({ list, onOpen }) {
   return (
     <div className="timeline">
       <div className="tl-intro">
-        <h2 className="section-title">好书编年 · 一部横跨三千年的阅读史诗</h2>
-        <p className="tl-sub">自公元前的荷马史诗，到当代的诺奖新作，沿时间之河顺流而下。</p>
+        <h2 className="section-title">{t('timelineTitle')}</h2>
+        <p className="tl-sub">{t('timelineSub')}</p>
       </div>
       {groups.map((g) => (
         <section key={g.era} className="tl-era">
           <div className="tl-era-head">
-            <span className="tl-era-name">{g.era}</span>
+            <span className="tl-era-name">{eraLabel(lang, g.era)}</span>
             <span className="tl-era-range">
-              {yearLabel(g.items[0].year)} — {yearLabel(g.items[g.items.length - 1].year)} · {g.items.length} 部
+              {t(
+                'eraRange',
+                yearLabelI18n(lang, g.items[0].year),
+                yearLabelI18n(lang, g.items[g.items.length - 1].year),
+                g.items.length,
+              )}
             </span>
           </div>
           <div className="tl-line">
             {g.items.map((b) => (
               <div key={b.id} className="tl-item" onClick={() => onOpen(b)}>
-                <span className="tl-year">{yearLabel(b.year)}</span>
+                <span className="tl-year">{yearLabelI18n(lang, b.year)}</span>
                 <span className="tl-dot" />
-                <div className="tl-cover"><BookCover book={b} size="sm" /></div>
+                <div className="tl-cover">
+                  <BookCover book={b} size="sm" lang={lang} />
+                </div>
                 <div className="tl-meta">
-                  <h4>{b.title}{b.nobel && <span className="tl-medal">🏅</span>}</h4>
-                  <p>{b.author} · {cn(b.country)} · <span className="tag">{b.genre}</span></p>
+                  <h4>
+                    {bookTitle(lang, b)}
+                    {b.nobel && <span className="tl-medal">🏅</span>}
+                  </h4>
+                  <p>
+                    {bookAuthor(lang, b)} · {countryLabel(lang, b.country)} ·{' '}
+                    <span className="tag">{genreLabel(lang, b.genre)}</span>
+                  </p>
                 </div>
               </div>
             ))}
@@ -114,11 +166,47 @@ function Timeline({ list, onOpen }) {
   )
 }
 
+function LangToggle({ lang, setLang, t }) {
+  return (
+    <div className="lang-toggle" role="group" aria-label={t('langToggleAria')}>
+      <button
+        type="button"
+        className={lang === 'en' ? 'on' : ''}
+        onClick={() => setLang('en')}
+        aria-pressed={lang === 'en'}
+      >
+        {t('langEn')}
+      </button>
+      <button
+        type="button"
+        className={lang === 'zh' ? 'on' : ''}
+        onClick={() => setLang('zh')}
+        aria-pressed={lang === 'zh'}
+      >
+        {t('langZh')}
+      </button>
+    </div>
+  )
+}
+
 export default function App() {
+  const [lang, setLangState] = useState(detectLang)
   const [selected, setSelected] = useState(null)
   const [query, setQuery] = useState('')
   const [view, setView] = useState('map') // map | timeline | ranking
   const [openBook, setOpenBook] = useState(null)
+
+  const setLang = (next) => {
+    setLangState(next)
+    storeLang(next)
+  }
+
+  const t = (key, ...args) => msg(lang, key, ...args)
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+    document.title = msg(lang, 'docTitle')
+  }, [lang])
 
   const q = query.trim().toLowerCase()
   const byScore = (a, b) => b.score - a.score
@@ -126,15 +214,21 @@ export default function App() {
   const searchResults = useMemo(() => {
     if (!q) return []
     return books
-      .filter(
-        (b) =>
-          b.title.toLowerCase().includes(q) ||
-          (b.original && b.original.toLowerCase().includes(q)) ||
-          (b.en && b.en.toLowerCase().includes(q)) ||
-          b.author.toLowerCase().includes(q) ||
-          cn(b.country).includes(q) ||
-          b.country.toLowerCase().includes(q),
-      )
+      .filter((b) => {
+        const hay = [
+          b.title,
+          b.original,
+          b.en,
+          b.author,
+          b.enAuthor,
+          b.country,
+          cn(b.country),
+        ]
+          .filter(Boolean)
+          .join('\0')
+          .toLowerCase()
+        return hay.includes(q)
+      })
       .sort(byScore)
   }, [q])
 
@@ -147,105 +241,151 @@ export default function App() {
     setQuery('')
   }
 
+  const langCtx = { lang, setLang, t }
+
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo">◍</span>
-          <div>
-            <h1>环球书榜</h1>
-            <p className="sub">World Book Atlas · 转动地球，检索世界好书</p>
+    <LangContext.Provider value={langCtx}>
+      <div className="app">
+        <header className="topbar">
+          <div className="brand">
+            <span className="logo">◍</span>
+            <div>
+              <h1>{t('siteTitle')}</h1>
+              <p className="sub">{t('siteSub')}</p>
+            </div>
           </div>
-        </div>
 
-        <div className="search-box">
-          <span className="search-ico">🔍</span>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索书名、作者或国家…"
-          />
-          {query && <button className="clear" onClick={() => setQuery('')}>×</button>}
-        </div>
+          <div className="search-box">
+            <span className="search-ico">🔍</span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('searchPlaceholder')}
+            />
+            {query && (
+              <button className="clear" onClick={() => setQuery('')}>
+                ×
+              </button>
+            )}
+          </div>
 
-        <div className="view-toggle">
-          <button className={view === 'map' && !searching ? 'on' : ''} onClick={() => switchView('map')}>🌐 地球</button>
-          <button className={view === 'timeline' && !searching ? 'on' : ''} onClick={() => switchView('timeline')}>📜 时间线</button>
-          <button className={view === 'ranking' && !searching ? 'on' : ''} onClick={() => switchView('ranking')}>🏆 总榜</button>
-        </div>
-      </header>
-
-      <main className="stage">
-        {searching ? (
-          <section className="results">
-            <h2 className="section-title">搜索「{query}」· {searchResults.length} 个结果</h2>
-            <div className="grid">
-              {searchResults.map((b) => <BookCard key={b.id} book={b} onOpen={setOpenBook} />)}
-              {!searchResults.length && <p className="empty-hint">没有找到匹配的书，换个关键词试试。</p>}
+          <div className="topbar-actions">
+            <div className="view-toggle">
+              <button
+                className={view === 'map' && !searching ? 'on' : ''}
+                onClick={() => switchView('map')}
+              >
+                {t('viewMap')}
+              </button>
+              <button
+                className={view === 'timeline' && !searching ? 'on' : ''}
+                onClick={() => switchView('timeline')}
+              >
+                {t('viewTimeline')}
+              </button>
+              <button
+                className={view === 'ranking' && !searching ? 'on' : ''}
+                onClick={() => switchView('ranking')}
+              >
+                {t('viewRanking')}
+              </button>
             </div>
-          </section>
-        ) : view === 'ranking' ? (
-          <section className="results">
-            <h2 className="section-title">全球好书总榜</h2>
-            <div className="grid">
-              {books.map((b) => <BookCard key={b.id} book={b} onOpen={setOpenBook} />)}
-            </div>
-          </section>
-        ) : view === 'timeline' ? (
-          <section className="results">
-            <Timeline list={books} onOpen={setOpenBook} />
-          </section>
-        ) : (
-          <div className="map-stage">
-            <div className="map-col">
-              <WorldMap byCountry={byCountry} maxCount={maxCount} selected={selected} onSelect={setSelected} />
-              <div className="legend">
-                <span>收录较少</span>
-                <span className="bar" />
-                <span>收录较多</span>
-                <span className="legend-tip">拖动旋转地球 · 滚轮缩放 · 点击有色国家看书单</span>
+            <LangToggle lang={lang} setLang={setLang} t={t} />
+          </div>
+        </header>
+
+        <main className="stage">
+          {searching ? (
+            <section className="results">
+              <h2 className="section-title">{t('searchResults', query, searchResults.length)}</h2>
+              <div className="grid">
+                {searchResults.map((b) => (
+                  <BookCard key={b.id} book={b} onOpen={setOpenBook} lang={lang} t={t} />
+                ))}
+                {!searchResults.length && <p className="empty-hint">{t('noResults')}</p>}
               </div>
-            </div>
-
-            <aside className="side">
-              {selectedInfo ? (
-                <>
-                  <div className="side-head">
-                    <div>
-                      <h2>{cn(selected)}</h2>
-                      <p className="side-sub">{selected} · 收录 {selectedInfo.count} 本</p>
-                    </div>
-                    <button className="deselect" onClick={() => setSelected(null)}>返回</button>
-                  </div>
-                  <div className="side-list">
-                    {selectedBooks.map((b) => (
-                      <BookCard key={b.id} book={b} onOpen={setOpenBook} showCountry={false} />
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="side-placeholder">
-                  <div className="ph-ico">🌐</div>
-                  <h2>转动地球，检索世界</h2>
-                  <p>拖动旋转、滚轮缩放。颜色越亮，收录的好书越多，点击即可转到该国并查看经典书单。</p>
-                  <div className="ph-top">
-                    <h3>全球 Top 6 抢先看</h3>
-                    {books.slice(0, 6).map((b) => (
-                      <div key={b.id} className="ph-row" onClick={() => setOpenBook(b)}>
-                        <span className="ph-rank">#{b.rank}</span>
-                        <span className="ph-title">{b.title}</span>
-                        <span className="ph-country">{cn(b.country)}</span>
-                      </div>
-                    ))}
-                  </div>
+            </section>
+          ) : view === 'ranking' ? (
+            <section className="results">
+              <h2 className="section-title">{t('rankingTitle')}</h2>
+              <div className="grid">
+                {books.map((b) => (
+                  <BookCard key={b.id} book={b} onOpen={setOpenBook} lang={lang} t={t} />
+                ))}
+              </div>
+            </section>
+          ) : view === 'timeline' ? (
+            <section className="results">
+              <Timeline list={books} onOpen={setOpenBook} lang={lang} t={t} />
+            </section>
+          ) : (
+            <div className="map-stage">
+              <div className="map-col">
+                <WorldMap
+                  byCountry={byCountry}
+                  maxCount={maxCount}
+                  selected={selected}
+                  onSelect={setSelected}
+                  lang={lang}
+                  t={t}
+                />
+                <div className="legend">
+                  <span>{t('legendLess')}</span>
+                  <span className="bar" />
+                  <span>{t('legendMore')}</span>
+                  <span className="legend-tip">{t('legendTip')}</span>
                 </div>
-              )}
-            </aside>
-          </div>
-        )}
-      </main>
+              </div>
 
-      <BookModal book={openBook} onClose={() => setOpenBook(null)} />
-    </div>
+              <aside className="side">
+                {selectedInfo ? (
+                  <>
+                    <div className="side-head">
+                      <div>
+                        <h2>{countryLabel(lang, selected)}</h2>
+                        <p className="side-sub">{t('sideSub', selected, selectedInfo.count)}</p>
+                      </div>
+                      <button className="deselect" onClick={() => setSelected(null)}>
+                        {t('back')}
+                      </button>
+                    </div>
+                    <div className="side-list">
+                      {selectedBooks.map((b) => (
+                        <BookCard
+                          key={b.id}
+                          book={b}
+                          onOpen={setOpenBook}
+                          showCountry={false}
+                          lang={lang}
+                          t={t}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="side-placeholder">
+                    <div className="ph-ico">🌐</div>
+                    <h2>{t('sidePlaceholderTitle')}</h2>
+                    <p>{t('sidePlaceholderBody')}</p>
+                    <div className="ph-top">
+                      <h3>{t('top6')}</h3>
+                      {books.slice(0, 6).map((b) => (
+                        <div key={b.id} className="ph-row" onClick={() => setOpenBook(b)}>
+                          <span className="ph-rank">#{b.rank}</span>
+                          <span className="ph-title">{bookTitle(lang, b)}</span>
+                          <span className="ph-country">{countryLabel(lang, b.country)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </aside>
+            </div>
+          )}
+        </main>
+
+        <BookModal book={openBook} onClose={() => setOpenBook(null)} lang={lang} t={t} />
+      </div>
+    </LangContext.Provider>
   )
 }

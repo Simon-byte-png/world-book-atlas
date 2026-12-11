@@ -8,7 +8,7 @@ import {
 } from 'react-simple-maps'
 import { geoCentroid } from 'd3-geo'
 import geoData from 'world-atlas/countries-110m.json'
-import { cn } from '../data/books'
+import { countryLabel } from '../i18n.js'
 
 function lerpColor(a, b, t) {
   const ah = a.match(/\w\w/g).map((x) => parseInt(x, 16))
@@ -36,7 +36,8 @@ function shortLon(from, to) {
   return from + d
 }
 
-export default function WorldMap({ byCountry, maxCount, selected, onSelect }) {
+export default function WorldMap({ byCountry, maxCount, selected, onSelect, lang = 'zh', t }) {
+  const label = (key, ...args) => (t ? t(key, ...args) : key)
   const [tooltip, setTooltip] = useState(null)
   const [rotate, setRotate] = useState([-15, -18])
   const [scale, setScale] = useState(255)
@@ -186,17 +187,21 @@ export default function WorldMap({ byCountry, maxCount, selected, onSelect }) {
       </ComposableMap>
 
       <div className="globe-controls">
-        <button onClick={() => setScale((s) => clamp(s + 40, 170, 560))} title="放大">＋</button>
-        <button onClick={() => setScale((s) => clamp(s - 40, 170, 560))} title="缩小">－</button>
+        <button onClick={() => setScale((s) => clamp(s + 40, 170, 560))} title={label('zoomIn')}>
+          ＋
+        </button>
+        <button onClick={() => setScale((s) => clamp(s - 40, 170, 560))} title={label('zoomOut')}>
+          －
+        </button>
       </div>
 
       {tooltip && (
         <div className="map-tooltip" style={{ left: tooltip.x + 14, top: tooltip.y + 14 }}>
-          <span className="tt-name">{cn(tooltip.name)}</span>
+          <span className="tt-name">{countryLabel(lang, tooltip.name)}</span>
           {tooltip.count ? (
-            <span className="tt-count">{tooltip.count} 本好书 · 点击查看</span>
+            <span className="tt-count">{label('ttBooks', tooltip.count)}</span>
           ) : (
-            <span className="tt-empty">暂无收录</span>
+            <span className="tt-empty">{label('ttEmpty')}</span>
           )}
         </div>
       )}
