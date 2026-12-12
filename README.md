@@ -11,6 +11,8 @@ Browse classic books by spinning a 3D orthographic globe and an epic timeline: c
 
 Live demo: https://simon-byte-png.github.io/world-book-atlas/
 
+![World Book Atlas Preview](./docs/assets/preview-globe.png)
+
 ## Quickstart
 
 ```bash

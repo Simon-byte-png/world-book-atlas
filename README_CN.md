@@ -11,6 +11,8 @@
 
 [在线访问](https://simon-byte-png.github.io/world-book-atlas/)
 
+![World Book Atlas 界面预览](./docs/assets/preview-globe.png)
+
 ## Quickstart
 
 ```bash
